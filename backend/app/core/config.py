@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     debug: bool = False
 
     # ------------------------------------------------------------------
+    # HuggingFace Token
+    # ------------------------------------------------------------------
+    hf_token: str = ""
+
+    # ------------------------------------------------------------------
     # Disease Detection
     # ------------------------------------------------------------------
     disease_model_path: Path = _PROJECT_ROOT / "disease_detection" / "models" / "final_model.keras"

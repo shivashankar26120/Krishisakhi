@@ -55,7 +55,10 @@ async function predictDisease(imageBuffer, originalName, withGradcam = false) {
  */
 async function chatQuery(question, language = 'kn') {
   try {
-    const { data } = await aiClient.post('/api/chat/query', { question, language });
+    const { data } = await aiClient.post('/api/chat/query', {
+      question,
+      translate_from_kannada: language === 'kn',
+    });
     return data;
   } catch (err) {
     const status = err.response?.status;

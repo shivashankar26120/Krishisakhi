@@ -16,7 +16,7 @@ exports.up = async function (knex) {
     t.text('benefits_kn');
     t.string('application_url', 1024);
     t.specificType('applicable_crops', 'text[]');
-    t.specificType('applicable_states', 'text[]').defaultTo("'{}'");
+    t.specificType('applicable_states', 'text[]').defaultTo(knex.raw("'{}'::text[]"));
     t.boolean('is_central').defaultTo(true); // central vs state scheme
     t.boolean('is_active').defaultTo(true);
     t.date('valid_from');

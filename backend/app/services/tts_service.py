@@ -21,44 +21,62 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# HuggingFace repo and file paths for the Kannada voice
+# Primary HuggingFace repo and file paths for Piper voice
 _HF_REPO  = "rhasspy/piper-voices"
 _HF_ONNX  = "kn/kn_IN/female/medium/kn_IN-female-medium.onnx"
 _HF_JSON  = "kn/kn_IN/female/medium/kn_IN-female-medium.onnx.json"
 
+_HF_FALLBACK_ONNX = "en/en_US/lessac/medium/en_US-lessac-medium.onnx"
+_HF_FALLBACK_JSON = "en/en_US/lessac/medium/en_US-lessac-medium.onnx.json"
+
 
 def _ensure_voice_model(settings) -> list[str]:
     """
-    Download Kannada voice model from HuggingFace if not already on disk.
+    Download voice model from HuggingFace if not already on disk.
     Returns list of error strings (empty = all good).
     """
     errors: list[str] = []
 
-    for local_path, hf_path in [
-        (settings.piper_voice_model_path, _HF_ONNX),
-        (settings.piper_voice_config_path, _HF_JSON),
-    ]:
-        if Path(local_path).exists():
+    pairs = [
+        (settings.piper_voice_model_path, _HF_ONNX, _HF_FALLBACK_ONNX),
+        (settings.piper_voice_config_path, _HF_JSON, _HF_FALLBACK_JSON),
+    ]
+
+    for local_path, hf_path, fallback_hf_path in pairs:
+        dst = Path(local_path)
+        if dst.exists():
             continue
         try:
             from huggingface_hub import hf_hub_download
-            import os
-            # Strip whitespace/newlines — Railway env vars can carry a trailing \n
-            # which causes "Invalid leading whitespace" in HTTP Bearer headers.
-            raw_token = os.environ.get("HF_TOKEN") or ""
-            hf_token = raw_token.strip() or None
-            downloaded = hf_hub_download(
-                repo_id=_HF_REPO,
-                filename=hf_path,
-                local_dir=Path(local_path).parent,
-                local_dir_use_symlinks=False,
-                token=hf_token,
-            )
-            # hf_hub_download saves with the original filename; rename to expected name
+
+            target_hf_path = hf_path
+            try:
+                downloaded = hf_hub_download(
+                    repo_id=_HF_REPO,
+                    filename=target_hf_path,
+                    local_dir=dst.parent,
+                    token=None,
+                )
+            except Exception:
+                # If primary voice (e.g. kn_IN) is not found in rhasspy/piper-voices repo,
+                # fall back to standard en_US voice cleanly without leaving missing files.
+                target_hf_path = fallback_hf_path
+                logger.info(
+                    "Primary voice %s not found in repo; downloading fallback voice %s",
+                    hf_path, fallback_hf_path
+                )
+                downloaded = hf_hub_download(
+                    repo_id=_HF_REPO,
+                    filename=target_hf_path,
+                    local_dir=dst.parent,
+                    token=None,
+                )
+
             src = Path(downloaded)
-            dst = Path(local_path)
             if src.resolve() != dst.resolve():
-                src.rename(dst)
+                if dst.exists():
+                    dst.unlink()
+                shutil.move(str(src), str(dst))
             logger.info("Downloaded Piper voice artifact: %s", dst)
         except Exception as exc:
             errors.append(f"Failed to download {hf_path}: {exc}")

@@ -31,6 +31,10 @@ import time
 from pathlib import Path
 from typing import Any
 
+# Ensure Hugging Face Transformers uses PyTorch and avoids Keras 3 TF integration conflicts
+os.environ["USE_TF"] = "0"
+os.environ["USE_TORCH"] = "1"
+
 import numpy as np
 
 
@@ -259,7 +263,11 @@ def _load_llm(settings) -> str | None:
         )
 
     # Strip whitespace/newlines — Railway env vars can carry a trailing \n
-    hf_token = (os.getenv("HF_TOKEN") or "").strip()
+    hf_token = (
+        getattr(settings, "hf_token", "")
+        or os.getenv("HF_TOKEN")
+        or ""
+    ).strip()
 
     if not hf_token:
         return "HF_TOKEN environment variable is missing or empty."
@@ -267,14 +275,26 @@ def _load_llm(settings) -> str | None:
     # Use the project's existing Qwen 3B target.
     model_name = "Qwen/Qwen2.5-3B-Instruct"
 
+    import inspect
+    init_params = list(inspect.signature(InferenceClient.__init__).parameters.keys())
+    kwargs = {
+        "model": model_name,
+        "token": hf_token,
+    }
+    if "provider" in init_params:
+        kwargs["provider"] = "auto"
+
     try:
-        _llm_client = InferenceClient(
-            model=model_name,
-            token=hf_token,
+        client = InferenceClient(**kwargs)
+        # Small safe ping to verify remote endpoint readiness
+        client.chat.completions.create(
+            messages=[{"role": "user", "content": "ping"}],
+            max_tokens=1,
         )
+        _llm_client = client
 
         logger.info(
-            "[LLM] Hugging Face InferenceClient configured: %s (hub version: %s)",
+            "[LLM] Hugging Face InferenceClient verified & connected: %s (hub version: %s)",
             model_name,
             getattr(huggingface_hub, "__version__", "unknown"),
         )
@@ -283,10 +303,17 @@ def _load_llm(settings) -> str | None:
 
     except Exception as exc:
         _llm_client = None
+        err_msg = str(exc)
+        if hf_token and hf_token in err_msg:
+            err_msg = err_msg.replace(hf_token, "[REDACTED_TOKEN]")
 
-        return (
-            f"Failed to initialise Hugging Face LLM client: {exc}"
+        logger.warning(
+            "[LLM] Hugging Face LLM connection test failed: %s. "
+            "Will fall back to retrieved KB records for answers.",
+            err_msg,
         )
+
+        return f"Hugging Face LLM connection failed: {err_msg}"
 
 
 # ============================================================================
@@ -634,7 +661,10 @@ def _translate(
     settings,
 ) -> str:
     """
-    Translate text.
+    Translate text line-by-line / paragraph-by-paragraph using IndicTrans2.
+
+    Sentence/Line batching prevents NMT decoder loops, token limit cut-offs,
+    and memory spikes on long text blocks while preserving formatting.
 
     direction:
         'src2en'
@@ -647,6 +677,8 @@ def _translate(
             "Translation is not available."
         )
 
+    if not text or not text.strip():
+        return text
 
     import torch
 
@@ -666,16 +698,24 @@ def _translate(
         src = settings.nlp_translation_tgt_lang
         tgt = settings.nlp_translation_src_lang
 
-    batch = _ip.preprocess_batch(
-        [text],
+    lines = text.split("\n")
+    non_empty_indices = [i for i, l in enumerate(lines) if l.strip()]
+    non_empty_lines = [lines[i] for i in non_empty_indices]
+
+    if not non_empty_lines:
+        return text
+
+    batch_prep = _ip.preprocess_batch(
+        non_empty_lines,
         src_lang=src,
         tgt_lang=tgt,
     )
 
     inputs = tok(
-        batch,
+        batch_prep,
         padding=True,
         truncation=True,
+        max_length=256,
         return_tensors="pt",
     ).to(model.device)
 
@@ -684,7 +724,9 @@ def _translate(
         out = model.generate(
             **inputs,
             max_new_tokens=256,
-            num_beams=5,
+            num_beams=1,
+            do_sample=False,
+            min_length=0,
         )
 
     decoded = tok.batch_decode(
@@ -692,10 +734,16 @@ def _translate(
         skip_special_tokens=True,
     )
 
-    return _ip.postprocess_batch(
+    post_processed = _ip.postprocess_batch(
         decoded,
         lang=tgt,
-    )[0]
+    )
+
+    result_lines = list(lines)
+    for idx, translated_line in zip(non_empty_indices, post_processed):
+        result_lines[idx] = translated_line
+
+    return "\n".join(result_lines)
 
 
 # ============================================================================
@@ -742,11 +790,6 @@ def _generate_answer(
         (answer_text, refused)
     """
 
-    if _llm_client is None:
-        raise RuntimeError(
-            "LLM client not loaded."
-        )
-
     # ------------------------------------------------------------
     # Refusal path
     # ------------------------------------------------------------
@@ -755,6 +798,20 @@ def _generate_answer(
         records,
         settings.nlp_retrieval_min_score,
     ):
+        return _REFUSAL_MESSAGE, True
+
+    if _llm_client is None:
+        logger.warning(
+            "[LLM] LLM client not loaded. Falling back to top retrieved KB record answer."
+        )
+        if records:
+            top = records[0]
+            logger.info(
+                "[LLM-FALLBACK] Returning KB record %s (score=%.4f) as answer.",
+                top["record_id"],
+                top["score"],
+            )
+            return top["answer"], False
         return _REFUSAL_MESSAGE, True
 
     # ------------------------------------------------------------
@@ -828,14 +885,24 @@ def _generate_answer(
 
     except Exception as exc:
 
-        logger.exception(
-            "[LLM] Hugging Face inference failed: %s",
+        logger.warning(
+            "[LLM] Hugging Face inference failed (%s). "
+            "Falling back to top retrieved KB record answer.",
             exc,
         )
 
-        raise RuntimeError(
-            f"Hugging Face LLM inference failed: {exc}"
-        ) from exc
+        # Fallback: return the highest-scored retrieved record's answer.
+        # Real verified agricultural KB data — not a hallucination.
+        if records:
+            top = records[0]
+            logger.info(
+                "[LLM-FALLBACK] Returning KB record %s (score=%.4f) as answer.",
+                top["record_id"], top["score"],
+            )
+            return top["answer"], False
+
+        # No records at all — refuse gracefully
+        return _REFUSAL_MESSAGE, True
 
 
 # ============================================================================
@@ -884,11 +951,15 @@ def run_pipeline(
 
         t0 = time.time()
 
-        working_question = _translate(
-            question,
-            "src2en",
-            settings,
-        )
+        try:
+            working_question = _translate(
+                question,
+                "src2en",
+                settings,
+            )
+        except Exception as exc:
+            logger.warning("[TRANSLATION] src2en failed (%s); using raw question.", exc)
+            working_question = question
 
         timings["translation_in_s"] = round(
             time.time() - t0,
@@ -933,6 +1004,8 @@ def run_pipeline(
 
     # ------------------------------------------------------------
     # English → Kannada
+    # Translate ALL non-refused answers (including KB fallbacks)
+    # so the farmer always receives a Kannada response.
     # ------------------------------------------------------------
 
     if (
@@ -943,11 +1016,15 @@ def run_pipeline(
 
         t0 = time.time()
 
-        final_answer = _translate(
-            answer_en,
-            "en2tgt",
-            settings,
-        )
+        try:
+            final_answer = _translate(
+                answer_en,
+                "en2tgt",
+                settings,
+            )
+        except Exception as exc:
+            logger.warning("[TRANSLATION] en2tgt failed (%s); returning English answer fallback.", exc)
+            final_answer = answer_en
 
         timings["translation_out_s"] = round(
             time.time() - t0,

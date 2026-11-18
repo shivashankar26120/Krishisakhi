@@ -178,7 +178,7 @@ export function DiseasePage() {
               <div className="ks-result-header">
                 <p style={{ margin: '0 0 4px', fontSize: 12, opacity: 0.8 }}>{t('disease.predicted')}</p>
                 <h2 style={{ margin: '0 0 12px', fontSize: 22, fontWeight: 700 }}>
-                  {result.predicted_disease}
+                  {result.predicted_disease || result.predicted_class}
                 </h2>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
                   <span>{t('disease.confidence')}</span>
@@ -193,7 +193,7 @@ export function DiseasePage() {
               </div>
 
               {/* Low confidence warning */}
-              {result.low_confidence && (
+              {(result.low_confidence || result.status === 'uncertain') && (
                 <div className="ks-low-confidence mx-3 mt-3">
                   <span>⚠️</span>
                   <p>{t('disease.lowConfidence')}</p>
@@ -217,18 +217,18 @@ export function DiseasePage() {
             </div>
 
             {/* Original + Grad-CAM */}
-            {(image?.preview || result.gradcam_image) && (
-              <div style={{ display: 'grid', gridTemplateColumns: result.gradcam_image ? '1fr 1fr' : '1fr', gap: 12, marginBottom: 16 }}>
+            {(image?.preview || result.gradcam_overlay_b64 || result.gradcam_image) && (
+              <div style={{ display: 'grid', gridTemplateColumns: (result.gradcam_overlay_b64 || result.gradcam_image) ? '1fr 1fr' : '1fr', gap: 12, marginBottom: 16 }}>
                 {image?.preview && (
                   <div className="ks-gradcam">
                     <img src={image.preview} alt="Original crop" />
                     <span className="gradcam-label">Original</span>
                   </div>
                 )}
-                {result.gradcam_image && (
+                {(result.gradcam_overlay_b64 || result.gradcam_image) && (
                   <div className="ks-gradcam">
                     <img
-                      src={`data:image/jpeg;base64,${result.gradcam_image}`}
+                      src={(result.gradcam_overlay_b64 || result.gradcam_image).startsWith('data:') ? (result.gradcam_overlay_b64 || result.gradcam_image) : `data:image/png;base64,${result.gradcam_overlay_b64 || result.gradcam_image}`}
                       alt={t('disease.gradcam')}
                     />
                     <span className="gradcam-label">{t('disease.gradcam')}</span>
@@ -237,7 +237,7 @@ export function DiseasePage() {
               </div>
             )}
 
-            {result.gradcam_image && (
+            {(result.gradcam_overlay_b64 || result.gradcam_image) && (
               <p style={{ fontSize: 12, color: 'var(--ks-text-3)', textAlign: 'center', marginBottom: 16 }}>
                 📍 {t('disease.gradcamHint')}
               </p>

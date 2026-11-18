@@ -64,7 +64,8 @@ def _load_pipeline(settings) -> None:
         return
 
     logger.info("Loading disease model from %s …", model_path)
-    loaded_model = tf.keras.models.load_model(str(model_path), compile=False)
+    import keras  # standalone keras 3.13.2 — matches the version the model was saved with
+    loaded_model = keras.models.load_model(str(model_path), compile=False)
 
     with open(label_map_path, encoding="utf-8") as f:
         raw_map = json.load(f)

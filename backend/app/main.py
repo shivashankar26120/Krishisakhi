@@ -1,7 +1,9 @@
-"""Krishi Sakhi FastAPI application."""
-from __future__ import annotations
-
 import logging
+import os
+
+# Prevent transformers from loading TensorFlow/Keras 3 during sentence-transformers imports
+os.environ["USE_TF"] = "0"
+os.environ["USE_TORCH"] = "1"
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -73,7 +75,6 @@ def _download_hf_artifacts(settings) -> None:
                 filename=hf_filename,
                 revision=revision,
                 local_dir=str(local_path.parent),
-                local_dir_use_symlinks=False,
                 token=token,
             )
             # hf_hub_download may place the file in a subdirectory matching
@@ -94,8 +95,9 @@ from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Krishi Sakhi backend starting up…")
     settings = get_settings()
+    if settings.hf_token and not os.getenv("HF_TOKEN"):
+        os.environ["HF_TOKEN"] = settings.hf_token
 
     # ------------------------------------------------------------------
     # Download heavy AI artifacts from Hugging Face at startup.

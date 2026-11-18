@@ -31,3 +31,9 @@ scratch/
 
 # Audio / wav output artifacts
 *.wav
+
+# Scratch / temp dev folders
+backend/scratch_itt/
+
+# TTS huggingface cache (large downloaded models)
+tts/.cache/

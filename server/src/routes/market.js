@@ -1,158 +1,145 @@
 'use strict';
 
-const fs     = require('fs');
-const path   = require('path');
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
-const axios   = require('axios');
-const logger  = require('../config/logger');
-
+const axios = require('axios');
+const marketWeek = require('../services/marketWeek');
 const router = express.Router();
+const endpoint = 'https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070';
+const csv = path.join(__dirname, '../../data/mandi_fallback.csv');
+const fields = ['state', 'district', 'market', 'commodity'];
+const cache = new Map();
+const pending = new Map();
+let backup;
 
-// data.gov.in resource ID for "Current Daily Price of Various Commodities from Various Markets (Mandi)"
-const AGMARKNET_RESOURCE_ID = '9ef84268-d588-465a-a308-a864a43d0070';
-const AGMARKNET_BASE_URL    = 'https://api.data.gov.in/resource/' + AGMARKNET_RESOURCE_ID;
-
-// Local CSV fallback — place the official AGMARKNET dataset here.
-// Download from: https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=YOUR_KEY&format=csv
-// Required columns: state, district, market, commodity, variety, arrival_date, min_price, max_price, modal_price
-const FALLBACK_CSV = path.join(__dirname, '../../data/mandi_fallback.csv');
-
-/**
- * Parse the local CSV fallback and filter by query params.
- * Returns null if the CSV file does not exist.
- * Returns [] if it exists but has no matching rows.
- */
-function readCsvFallback({ state, district, commodity } = {}) {
-  if (!fs.existsSync(FALLBACK_CSV)) return null;
-
-  const content = fs.readFileSync(FALLBACK_CSV, 'utf8');
-  const lines   = content.trim().split(/\r?\n/);
-  if (lines.length < 2) return [];
-
-  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, '').toLowerCase());
-
-  const records = lines.slice(1).map(line => {
-    // Basic CSV split — handles simple comma-separated data without embedded commas
-    const values = line.split(',');
-    const rec    = {};
-    headers.forEach((h, i) => {
-      rec[h] = (values[i] || '').trim().replace(/^"|"$/g, '');
-    });
-    return rec;
-  });
-
-  return records.filter(r => {
-    if (state     && !(r.state     || '').toLowerCase().includes(state.toLowerCase()))     return false;
-    if (district  && !(r.district  || '').toLowerCase().includes(district.toLowerCase()))  return false;
-    if (commodity && !(r.commodity || '').toLowerCase().includes(commodity.toLowerCase())) return false;
-    return true;
-  });
+function normalize(row) {
+  return Object.fromEntries(Object.entries(row).map(([key, value]) => [
+    key.trim().toLowerCase().replace(/_x0020_|\s+/g, '_'), String(value ?? '').trim(),
+  ]));
 }
 
-/**
- * GET /api/market/prices
- *
- * Query params:
- *   state      : e.g. "Karnataka"
- *   district   : e.g. "Bangalore"
- *   commodity  : e.g. "Tomato"
- *   limit      : number of records (default 20, max 100)
- *   offset     : pagination offset
- *
- * PRIMARY: live data.gov.in API (requires MANDI_API_KEY)
- * FALLBACK: local CSV at server/data/mandi_fallback.csv
- */
-router.get('/prices', async (req, res) => {
-  const apiKey   = process.env.MANDI_API_KEY;
-  const limit    = Math.min(parseInt(req.query.limit  || '20', 10), 100);
-  const offset   = parseInt(req.query.offset || '0', 10);
-  const { state, district, commodity } = req.query;
-
-  // ── Try live API ────────────────────────────────────────────
-  if (apiKey) {
-    const filters = [];
-    if (state)     filters.push(`state:${state}`);
-    if (district)  filters.push(`district:${district}`);
-    if (commodity) filters.push(`commodity:${commodity}`);
-
-    const params = { 'api-key': apiKey, format: 'json', limit, offset };
-    if (filters.length > 0) params.filters = filters.join(',');
-
-    try {
-      const { data } = await axios.get(AGMARKNET_BASE_URL, { params, timeout: 15000 });
-      return res.json({
-        status:    'ok',
-        available: true,
-        total:     data.total,
-        count:     data.count,
-        offset:    data.offset,
-        records:   data.records || [],
-      });
-    } catch (err) {
-      const detail = err.response?.data?.message || err.message;
-      logger.warn('Mandi live API failed, trying CSV fallback', { detail });
-      // Fall through to CSV fallback below
+function savedRows() {
+  if (backup) return backup;
+  // The government CSV can contain quoted commas, double quotes and line breaks.
+  const raw = fs.readFileSync(csv, 'utf8').replace(/^\uFEFF/, '');
+  const rows = [];
+  let headers;
+  let cells = [];
+  for (const match of raw.matchAll(/(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r?\n|$)/g)) {
+    if (!match[0]) break;
+    cells.push(match[1] === undefined ? match[2] : match[1].replace(/""/g, '"'));
+    if (match[3] === ',') continue;
+    if (!headers) headers = cells;
+    else if (cells.length === headers.length) {
+      rows.push(normalize(Object.fromEntries(headers.map((key, i) => [key, cells[i]]))));
     }
-  } else {
-    logger.info('MANDI_API_KEY not set — using CSV fallback directly.');
+    cells = [];
   }
+  backup = rows;
+  return rows;
+}
 
-  // ── CSV fallback ─────────────────────────────────────────────
-  const rows = readCsvFallback({ state, district, commodity });
+function matches(row, filters) {
+  return Object.entries(filters).every(([key, value]) =>
+    row[key]?.toLowerCase() === value.toLowerCase());
+}
 
-  if (rows === null) {
-    // CSV also missing — return graceful unavailable (frontend shows "Coming Soon")
-    return res.status(503).json({
-      status:    'unavailable',
-      message:   'Mandi price data unavailable. Place mandi_fallback.csv in server/data/ for offline use.',
-      available: false,
+async function fetchRows(filters, day, deadline = Date.now() + 20000) {
+  const params = { 'api-key': process.env.MANDI_API_KEY, format: 'json', limit: 1000 };
+  if (day) params['filters[arrival_date]'] = day;
+  for (const [key, value] of Object.entries(filters)) {
+    params['filters[' + (key === 'state' ? 'state.keyword' : key) + ']'] = value;
+  }
+  const rows = [];
+  for (let page = 0; page < 50 && Date.now() < deadline; page++) {
+    const { data } = await axios.get(endpoint, {
+      params: { ...params, offset: rows.length }, maxRedirects: 0,
+      timeout: Math.max(1, Math.min(12000, deadline - Date.now())),
     });
+    if (!Array.isArray(data?.records) || !Number.isSafeInteger(Number(data.total)) ||
+        (data.offset != null && Number(data.offset) !== rows.length)) {
+      throw new Error('Invalid market response');
+    }
+    const batch = data.records.map(normalize);
+    if (batch.some(row => !row.commodity || !matches(row, filters))) {
+      throw new Error('Unexpected market records');
+    }
+    rows.push(...batch);
+    if (rows.length >= Number(data.total)) return rows;
+    if (!batch.length) break;
   }
+  throw new Error('Incomplete market response');
+}
 
-  const pageRows = rows.slice(offset, offset + limit);
-  return res.json({
-    status:    'ok',
-    available: true,
-    total:     rows.length,
-    count:     pageRows.length,
-    offset,
-    records:   pageRows,
-  });
-});
-
-/**
- * GET /api/market/commodities
- *
- * Returns distinct commodity names for a state/district.
- * Falls back to CSV if live API fails.
- */
-router.get('/commodities', async (req, res) => {
-  const apiKey  = process.env.MANDI_API_KEY;
-  const { state, district } = req.query;
-
-  if (apiKey) {
-    const params = { 'api-key': apiKey, format: 'json', limit: 100, offset: 0, fields: 'commodity' };
-    if (state)    params.filters = `state:${state}`;
-    if (district) params.filters = (params.filters ? params.filters + ',' : '') + `district:${district}`;
-
+async function load(filters, refresh) {
+  const key = JSON.stringify(filters);
+  const cached = cache.get(key);
+  if (!refresh && cached && Date.now() - cached.time < 300000) return cached;
+  if (process.env.MANDI_API_KEY) {
     try {
-      const { data } = await axios.get(AGMARKNET_BASE_URL, { params, timeout: 15000 });
-      const commodities = [...new Set(
-        (data.records || []).map(r => r.commodity).filter(Boolean)
-      )].sort();
-      return res.json({ status: 'ok', available: true, commodities });
+      if (!pending.has(key)) {
+        pending.set(key, fetchRows(filters).then(rows => {
+          const result = { rows, source: 'api', time: Date.now() };
+          if (cache.size >= 40) cache.delete(cache.keys().next().value);
+          cache.set(key, result);
+          return result;
+        }).finally(() => pending.delete(key)));
+      }
+      return await pending.get(key);
     } catch (err) {
-      logger.warn('Mandi commodities API failed, trying CSV fallback', { detail: err.message });
+      // Never log request URLs or Axios configuration containing the API key.
+      console.warn('Mandi request failed:', err.response?.status || err.code || 'invalid response');
+      if (cached) return { ...cached, source: 'cache' };
     }
   }
+  return { rows: savedRows().filter(row => matches(row, filters)), source: 'csv' };
+}
 
-  // CSV fallback
-  const rows = readCsvFallback({ state, district });
-  if (rows === null) {
-    return res.status(503).json({ status: 'unavailable', available: false, commodities: [] });
+router.get(['/prices', '/commodities'], async (req, res) => {
+  const filters = {};
+  for (const field of fields) {
+    const value = req.query[field];
+    if (value == null || value === '') continue;
+    if (typeof value !== 'string' || value.length > 150) return res.sendStatus(400);
+    if (value.trim()) filters[field] = value.trim();
   }
-  const commodities = [...new Set(rows.map(r => r.commodity).filter(Boolean))].sort();
-  return res.json({ status: 'ok', available: true, commodities });
+  try {
+    const refresh = req.query.refresh === 'true';
+    const weekly = req.query.week === 'true' && filters.state && Object.keys(filters).length === 1;
+    let result;
+    if (weekly) {
+      const key = 'week:' + filters.state;
+      const recent = cache.get(key);
+      if (!refresh && recent && Date.now() - recent.time < 300000) result = recent;
+      else {
+        if (!pending.has(key)) {
+          pending.set(key, load(filters, refresh)
+            .then(current => marketWeek(filters.state, current,
+              (day, deadline) => fetchRows(filters, day, deadline)))
+            .then(week => {
+              if (cache.size >= 40) cache.delete(cache.keys().next().value);
+              cache.set(key, { ...week, time: Date.now() });
+              return week;
+            }).finally(() => pending.delete(key)));
+        }
+        result = await pending.get(key);
+      }
+    } else result = await load(filters, refresh);
+    const { rows, source, reportDates } = result;
+    const info = { status: 'ok', available: true, source, reportDates };
+    if (req.path === '/commodities') {
+      return res.json({ ...info, commodities: [...new Set(rows.map(r => r.commodity))].sort() });
+    }
+    // The Mandi screen loads one complete state so subsequent selections are instant.
+    const all = filters.state && req.query.all === 'true';
+    const offset = all ? 0 : Math.max(0, parseInt(req.query.offset, 10) || 0);
+    const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
+    const records = all ? rows : rows.slice(offset, offset + limit);
+    return res.json({ ...info, total: rows.length, offset, count: records.length, records });
+  } catch {
+    return res.status(503).json({ status: 'unavailable', available: false, records: [] });
+  }
 });
 
 module.exports = router;

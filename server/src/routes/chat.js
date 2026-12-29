@@ -4,6 +4,7 @@ const express = require('express');
 const multer = require('multer');
 const { body, validationResult } = require('express-validator');
 const { authenticate } = require('../middleware/auth');
+const {languageOf, gemini, inScope, offTopic} = require('../services/advisor');
 const aiProxy = require('../services/aiProxy');
 const db = require('../db/knex');
 const logger = require('../config/logger');
@@ -88,56 +89,96 @@ function validate(req, res, next) {
   next();
 }
 
-router.post('/sessions/:sessionId/query', queryValidation, validate, async (req, res, next) => {
+async function answerQuestion(req, res) {
   try {
     const session = await db('chat_sessions')
       .where({ id: req.params.sessionId, farmer_id: req.farmer.sub })
       .first();
     if (!session) return res.status(404).json({ error: 'Session not found.' });
 
-    const { question, language = 'kn' } = req.body;
-
-    // Save user message
-    await db('chat_messages').insert({
-      session_id: session.id,
-      role: 'user',
-      content: question,
-    });
-
-    // Call AI service
-    const aiResult = await aiProxy.chatQuery(question, language);
-
-    // Save assistant message
-    await db('chat_messages').insert({
-      session_id: session.id,
-      role: 'assistant',
-      content: aiResult.answer,
-      retrieval_meta: JSON.stringify(aiResult.retrieval_metadata || {}),
-      retrieval_records_used: aiResult.retrieval_metadata?.records_used,
-      retrieval_latency_ms: aiResult.timings?.retrieval_ms,
-      generation_latency_ms: aiResult.timings?.generation_ms,
-    });
-
-    // Update session title from first question (if still default)
-    if (session.title === 'New conversation') {
-      const title = question.slice(0, 80);
-      await db('chat_sessions').where({ id: session.id }).update({ title, updated_at: db.fn.now() });
-    } else {
-      await db('chat_sessions').where({ id: session.id }).update({ updated_at: db.fn.now() });
+    const { question } = req.body;
+    const language = languageOf(question);
+    const history = (await db('chat_messages').select('role','content','retrieval_meta')
+      .where({ session_id: session.id }).orderBy('created_at','desc').limit(8)).reverse();
+    const allowed = inScope(question, history);
+    const cloud = process.env.CHAT_MODE?.trim().toLowerCase() === 'gemini';
+    const stream = cloud && req.body.stream === true;
+    const emit = item => res.write(JSON.stringify(item) + '\n');
+    if (stream) res.type('application/x-ndjson');
+    const start = Date.now();
+    let aiResult;
+    let engine = allowed ? 'rag' : 'scope';
+    if (!allowed) {
+      aiResult = {answer: offTopic(language)};
+    } else if (cloud) {
+      // Pass only accepted turns and leaf summaries. Photo bytes stay in the disease service.
+      const context = history.filter((m,i) => {
+        const meta = m.role === 'user' ? history[i+1]?.retrieval_meta : m.retrieval_meta;
+        return meta?.agriculture || meta?.leaf;
+      });
+      try {
+        aiResult = {answer: await gemini(question, context, text => {
+          if (stream) emit({text});
+        }), timings: {generation_ms: Date.now() - start}};
+        engine = 'gemini';
+      } catch (err) {
+        if (err.message === 'BLOCKED') {
+          engine = 'scope';
+          aiResult = {answer: offTopic(language)};
+        } else {
+          // Discard incomplete streamed text. Only the final answer enters history.
+          if (stream && res.headersSent) emit({reset:true});
+          logger.warn('Gemini unavailable. Using RAG for this question.');
+        }
+      }
     }
-
-    res.json({
-      session_id: session.id,
-      question,
-      answer: aiResult.answer,
-      retrieval_metadata: aiResult.retrieval_metadata,
-      timings: aiResult.timings,
+    if (!aiResult) {
+      const leaf = [...history].reverse().find(m=>m.retrieval_meta?.leaf)?.retrieval_meta.leaf;
+      const followUp = history.at(-1)?.retrieval_meta?.leaf ||
+        /\b(it|this|that|medicine|precautions|treatment|spreading|idakke)\b|ಇದ|ಅದಕ್ಕೆ|ಔಷಧ|ಹೇಗೆ|ಮುನ್ನೆಚ್ಚರಿಕೆ/i.test(question);
+      const prompt = followUp && leaf?.status === 'confident'
+        ? (leaf.predicted_class.replaceAll('_',' ') + ' ' + question).slice(0,2000) : question;
+      aiResult = await aiProxy.chatQuery(prompt, language);
+      if (aiResult.refused || (language === 'kn' && !/[ಀ-೿]/.test(aiResult.answer))) {
+        aiResult.answer = language === 'kn' ? 'ವಿಶ್ವಾಸಾರ್ಹ ಉತ್ತರ ಸಿಗಲಿಲ್ಲ. ಬೆಳೆ ಮತ್ತು ಲಕ್ಷಣಗಳನ್ನು ವಿವರಿಸಿ.'
+          : 'I could not verify an answer. Please describe the crop and symptoms.';
+      }
+    }
+    const timings = aiResult.timings || {};
+    const records = aiResult.retrieved_records || [];
+    const metadata = {agriculture:allowed, engine, records_used:records.length,
+      record_ids: records.map(r=>r.record_id)};
+    await db.transaction(async trx => {
+      const now = Date.now();
+      await trx('chat_messages').insert([
+        {session_id:session.id,role:'user',content:question,transcription_confidence:req.transcript?.confidence ?? null,created_at:new Date(now-1)},
+        {session_id:session.id,role:'assistant',content:aiResult.answer,created_at:new Date(now),
+          retrieval_meta:metadata, retrieval_records_used:records.length,
+          retrieval_latency_ms:timings.retrieval_s == null ? null : timings.retrieval_s*1000,
+          generation_latency_ms:timings.generation_ms ?? (timings.generation_s ?? 0)*1000},
+      ]);
+      await trx('chat_sessions').where({id:session.id}).update({
+        ...(session.title === 'New conversation' && {title:question.slice(0,80)}), updated_at:trx.fn.now(),
+      });
     });
+    const payload = {session_id:session.id, question, answer:aiResult.answer, retrieval_metadata:metadata, timings};
+    if (req.transcript) {
+      payload.transcribed_text = question;
+      payload.transcription_confidence = req.transcript.confidence;
+    }
+    if (stream) { emit(payload); res.end(); }
+    else res.json(payload);
   } catch (err) {
-    logger.error('Chat query error', { message: err.message });
-    next(err);
+    const code = /^HTTP_\d+$|^NO_KEY$/.test(err.message) ? err.message : 'UNAVAILABLE';
+    logger.warn('Chat unavailable', {code});
+    const error = languageOf(req.body.question) === 'kn'
+      ? 'ಉತ್ತರ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' : 'Answer unavailable. Please retry.';
+    if (res.headersSent) return res.end(JSON.stringify({error,code}) + '\n');
+    res.status(503).json({error,code});
   }
-});
+}
+
+router.post('/sessions/:sessionId/query', queryValidation, validate, answerQuestion);
 
 // ── POST /api/chat/sessions/:sessionId/voice-query ───────────
 //
@@ -155,44 +196,11 @@ router.post(
         .first();
       if (!session) return res.status(404).json({ error: 'Session not found.' });
 
-      const language = req.body.language || 'kn';
-
-      // 1. Transcribe audio
-      const sttResult = await aiProxy.transcribeAudio(req.file.buffer, req.file.originalname);
-      const transcribedText = sttResult.text;
-
-      // 2. Save user message (with transcription metadata)
-      await db('chat_messages').insert({
-        session_id: session.id,
-        role: 'user',
-        content: transcribedText,
-        transcription_confidence: sttResult.confidence || null,
-      });
-
-      // 3. Query NLP/RAG
-      const aiResult = await aiProxy.chatQuery(transcribedText, language);
-
-      // 4. Save assistant message
-      await db('chat_messages').insert({
-        session_id: session.id,
-        role: 'assistant',
-        content: aiResult.answer,
-        retrieval_meta: JSON.stringify(aiResult.retrieval_metadata || {}),
-        retrieval_records_used: aiResult.retrieval_metadata?.records_used,
-        retrieval_latency_ms: aiResult.timings?.retrieval_ms,
-        generation_latency_ms: aiResult.timings?.generation_ms,
-      });
-
-      await db('chat_sessions').where({ id: session.id }).update({ updated_at: db.fn.now() });
-
-      res.json({
-        session_id: session.id,
-        transcribed_text: transcribedText,
-        transcription_confidence: sttResult.confidence,
-        answer: aiResult.answer,
-        retrieval_metadata: aiResult.retrieval_metadata,
-        timings: aiResult.timings,
-      });
+      req.transcript = await aiProxy.transcribeAudio(req.file.buffer, req.file.originalname);
+      const question = req.transcript.text?.trim();
+      if (!question || question.length > 2000) return res.status(422).json({error:'Please repeat your question.'});
+      req.body = {question};
+      return answerQuestion(req, res);
     } catch (err) {
       logger.error('Voice query error', { message: err.message });
       next(err);

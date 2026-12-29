@@ -1,9 +1,16 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { combineSchemes } from './schemeDirectory';
 import { schemesApi } from '../services/api';
-import { LoadingSpinner, EmptyState, ErrorState, PageHeader } from '../components/UI/StateComponents';
+import { LoadingSpinner, EmptyState, PageHeader } from '../components/UI/StateComponents';
 
-const TYPE_ICONS = { subsidy: '💰', insurance: '🛡️', loan: '🏦', training: '📚', other: '📋' };
+const categories = {
+  subsidy:['Subsidies','ಸಹಾಯಧನ'], insurance:['Insurance','ವಿಮೆ'], loan:['Credit','ಸಾಲ'],
+  water:['Irrigation & energy','ನೀರಾವರಿ ಮತ್ತು ಶಕ್ತಿ'], soil:['Soil health','ಮಣ್ಣು'],
+  pension:['Pension','ಪಿಂಚಣಿ'], training:['Training','ತರಬೇತಿ'], market:['Markets','ಮಾರುಕಟ್ಟೆ'],
+  service:['Farmer ID','ರೈತ ಗುರುತು'], other:['Other','ಇತರೆ'],
+};
+const category = (type,lang)=>(categories[type] || categories.other)[lang==='kn'?1:0];
 
 function SchemeCard({ scheme, lang, onClick }) {
   const { t } = useTranslation();
@@ -15,7 +22,7 @@ function SchemeCard({ scheme, lang, onClick }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <div>
           <span className={`ks-scheme-type type-${scheme.scheme_type || 'other'}`}>
-            {TYPE_ICONS[scheme.scheme_type] || '📋'} {t(`schemes.${scheme.scheme_type || 'other'}`)}
+            {category(scheme.scheme_type,lang)}
           </span>
           <h3 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px', color: 'var(--ks-text)' }}>{name}</h3>
         </div>
@@ -49,7 +56,7 @@ function SchemeDetail({ scheme, lang, onBack }) {
         <div className="ks-card mb-3">
           <div style={{ background: 'linear-gradient(135deg,var(--ks-green-700),var(--ks-green-600))', padding: '24px 20px', color: '#fff' }}>
             <span className={`ks-scheme-type type-${scheme.scheme_type}`} style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', marginBottom: 12 }}>
-              {TYPE_ICONS[scheme.scheme_type]} {t(`schemes.${scheme.scheme_type || 'other'}`)}
+              {category(scheme.scheme_type,lang)}
             </span>
             <h2 style={{ margin: '10px 0 0', fontSize: 20, fontWeight: 700 }}>{name}</h2>
           </div>
@@ -62,7 +69,7 @@ function SchemeDetail({ scheme, lang, onBack }) {
             )}
             {desc && (
               <div style={{ marginBottom: 20 }}>
-                <p className="ks-section-label">Description</p>
+                <p className="ks-section-label">{lang==='kn'?'ವಿವರ':'Overview'}</p>
                 <p style={{ fontSize: 14, margin: 0, lineHeight: 1.6 }}>{desc}</p>
               </div>
             )}
@@ -78,7 +85,8 @@ function SchemeDetail({ scheme, lang, onBack }) {
                 <p style={{ fontSize: 14, margin: 0, lineHeight: 1.6 }}>{benefits}</p>
               </div>
             )}
-            {scheme.application_url && (
+            <p className="small text-muted">{lang==='kn'?'ಅರ್ಜಿ ದಿನಾಂಕ ಮತ್ತು ಅರ್ಹತೆಯನ್ನು ಅಧಿಕೃತ ತಾಣದಲ್ಲಿ ಖಚಿತಪಡಿಸಿ.':'Confirm eligibility and current application dates with the issuing authority.'}</p>
+            {scheme.application_url?.startsWith('https://') && (
               <a
                 href={scheme.application_url}
                 target="_blank"
@@ -100,7 +108,7 @@ export default function SchemesPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.startsWith('kn') ? 'kn' : 'en';
 
-  const [schemes, setSchemes] = useState([]);
+  const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -108,28 +116,35 @@ export default function SchemesPage() {
   const [centralFilter, setCentralFilter] = useState('');
   const [selected, setSelected] = useState(null);
 
-  const TYPES = ['', 'subsidy', 'insurance', 'loan', 'training'];
-
-  const load = useCallback(async () => {
-    setLoading(true); setError('');
-    try {
-      const params = {};
-      if (search) params.q = search;
-      if (typeFilter) params.type = typeFilter;
-      if (centralFilter !== '') params.is_central = centralFilter;
-      const { data } = await schemesApi.list(params);
-      setSchemes(data.schemes || []);
-    } catch {
-      setError(t('common.serverError'));
-    } finally {
-      setLoading(false);
-    }
-  }, [search, typeFilter, centralFilter, t]);
-
+  const [retry,setRetry] = useState(0);
+  const kn = lang === 'kn';
   useEffect(() => {
-    const timer = setTimeout(load, search ? 400 : 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+    let active = true;
+    async function load() {
+      const items = [];
+      try {
+        for (let page=1;active;page++) {
+          const {data} = await schemesApi.list({page,limit:50});
+          items.push(...data.schemes);
+          if (page >= (data.pagination?.pages || 1)) break;
+        }
+        if (active) setRows(items);
+      } catch {
+        if (active) setError('offline');
+      } finally { if (active) setLoading(false); }
+    }
+    load();
+    return () => { active=false; };
+  }, [retry]);
+
+  const all = combineSchemes(rows);
+  const TYPES = ['',...Object.keys(categories).filter(key=>all.some(r=>r.scheme_type===key))];
+  const schemes = all.filter(r =>
+    (!typeFilter || typeFilter===r.scheme_type) &&
+    (!centralFilter || String(r.is_central)===centralFilter) &&
+    [r.scheme_name,r.scheme_name_kn,r.description,r.description_kn,r.benefits,r.benefits_kn,r.ministry,
+      category(r.scheme_type,'en'),category(r.scheme_type,'kn')].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+  );
 
   if (selected) return <SchemeDetail scheme={selected} lang={lang} onBack={() => setSelected(null)} />;
 
@@ -149,22 +164,25 @@ export default function SchemesPage() {
           />
         </div>
 
-        {/* Type filters */}
-        <div className="ks-filter-tabs mb-3">
-          {TYPES.map(type => (
-            <button
-              key={type || 'all'}
-              className={`ks-filter-tab ${typeFilter === type ? 'active' : ''}`}
-              onClick={() => setTypeFilter(type)}
-            >
-              {type ? `${TYPE_ICONS[type]} ${t(`schemes.${type}`)}` : t('schemes.all')}
-            </button>
-          ))}
-          <button className={`ks-filter-tab ${centralFilter === 'true' ? 'active' : ''}`} onClick={() => setCentralFilter(centralFilter === 'true' ? '' : 'true')}>{t('schemes.central')}</button>
-          <button className={`ks-filter-tab ${centralFilter === 'false' ? 'active' : ''}`} onClick={() => setCentralFilter(centralFilter === 'false' ? '' : 'false')}>{t('schemes.state')}</button>
+        <div className="d-flex flex-wrap gap-2 mb-3">
+          {TYPES.map(type => <button key={type || 'all'} aria-pressed={typeFilter===type}
+            className={'ks-filter-tab '+(typeFilter===type?'active':'')} onClick={()=>setTypeFilter(type)}>
+            {type ? category(type,lang) : t('schemes.all')}
+          </button>)}
         </div>
-
-        {error && <ErrorState message={error} onRetry={load} />}
+        <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <select className="form-select form-select-sm w-auto" aria-label={kn?'ಆಡಳಿತ':'Jurisdiction'}
+            value={centralFilter} onChange={e=>setCentralFilter(e.target.value)}>
+            <option value="">{kn?'ಕೇಂದ್ರ ಮತ್ತು ರಾಜ್ಯ':'Central and state'}</option>
+            <option value="true">{t('schemes.central')}</option>
+            <option value="false">{t('schemes.state')}</option>
+          </select>
+          <small aria-live="polite">{schemes.length} / {all.length}</small>
+          {(search || typeFilter || centralFilter) && <button className="btn btn-sm btn-link ms-auto"
+            onClick={()=>{setTypeFilter('');setCentralFilter('');setSearch('');}}>{kn?'ತೆರವುಗೊಳಿಸಿ':'Reset filters'}</button>}
+        </div>
+        {error && <p role="status">{kn?'ಸ್ಥಳೀಯ ಪಟ್ಟಿ ಮಾತ್ರ ಲಭ್ಯ.':'Showing the built-in directory only.'}
+          <button className="btn btn-link" onClick={()=>{setError('');setLoading(true);setRetry(n=>n+1);}}>{t('common.retry')}</button></p>}
 
         {loading ? <LoadingSpinner text={t('schemes.loading')} /> : schemes.length === 0 ? (
           <EmptyState icon="📋" title={t('schemes.noSchemes')} />

@@ -9,6 +9,7 @@ GET /api/chat/status — reports component readiness.
 from __future__ import annotations
 
 import logging
+import threading
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -17,6 +18,8 @@ from app.schemas.chat import ChatRequest, ChatResponse
 from app.services import nlp_service
 
 logger = logging.getLogger(__name__)
+# The cached models and the seek/read handle are shared by all requests.
+_pipeline_lock = threading.Lock()
 router = APIRouter(prefix="/chat", tags=["NLP / RAG"])
 
 
@@ -27,21 +30,24 @@ router = APIRouter(prefix="/chat", tags=["NLP / RAG"])
     description=(
         "Send a natural-language agricultural question (English or Kannada). "
         "The RAG pipeline retrieves relevant knowledge-base records and generates "
-        "a grounded, farmer-friendly answer using a local LLM."
+        "a grounded, farmer-friendly answer using a configured LLM or a matching knowledge-base answer."
     ),
 )
-async def chat_query(
+def chat_query(
     request: ChatRequest,
     settings: Settings = Depends(get_settings),
 ) -> ChatResponse:
 
     try:
-        result = nlp_service.run_pipeline(
-            question=request.question,
-            settings=settings,
-            top_k=request.top_k,
-            translate_from_kannada=request.translate_from_kannada,
-        )
+        with _pipeline_lock:
+            # Gemini mode defers heavy startup until a fallback is actually needed.
+            nlp_service.initialize(settings)
+            result = nlp_service.run_pipeline(
+                question=request.question,
+                settings=settings,
+                top_k=request.top_k,
+                translate_from_kannada=request.translate_from_kannada,
+            )
     except RuntimeError as exc:
         logger.error("NLP service error: %s", exc)
         raise HTTPException(

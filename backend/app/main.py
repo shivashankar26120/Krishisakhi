@@ -18,7 +18,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def _download_hf_artifacts(settings) -> None:
+def _download_hf_artifacts(settings, *, disease_only=False) -> None:
     """
     Download large AI artifacts from the Hugging Face repository
     (shivashankarG/krishi-sakhi-ai-assets) at application startup.
@@ -59,6 +59,8 @@ def _download_hf_artifacts(settings) -> None:
     ]
 
     for hf_filename, local_path in artifacts:
+        if disease_only and "/nlp/" in hf_filename:
+            continue
         local_path = Path(local_path)
         if local_path.exists():
             logger.info("[ARTIFACTS] Already present, skipping: %s", local_path)
@@ -111,7 +113,24 @@ async def lifespan(app: FastAPI):
     #
     # offset_index.npy is in the GitHub repo (nlp/) and does not need download.
     # ------------------------------------------------------------------
-    _download_hf_artifacts(settings)
+    # Local development shares one mode switch with Express. On separate hosts
+    # set CHAT_MODE on each service. Never forward the Gemini key to Python.
+    from pathlib import Path
+    mode = os.getenv("CHAT_MODE")
+    config = Path(__file__).resolve().parents[2] / "server" / ".env"
+    if not mode and config.exists():
+        from dotenv import dotenv_values
+        mode = dotenv_values(config).get("CHAT_MODE")
+    lightweight = (mode or "rag").strip().lower() == "gemini"
+    _download_hf_artifacts(settings, disease_only=lightweight)
+    # Cache the Kannada voice without delaying chat or image startup.
+    from threading import Thread
+    from app.services import tts_service
+    Thread(target=tts_service.prepare_kannada, args=(settings,), daemon=True).start()
+    if lightweight:
+        logger.info("Gemini mode: leaf model on demand, skipping RAG startup")
+        yield
+        return
 
     # NLP initialisation (loads FAISS index + embedding model)
     from app.services import nlp_service
@@ -119,15 +138,6 @@ async def lifespan(app: FastAPI):
     for component, st in statuses.items():
         level = logging.INFO if "ok" in st or "disabled" in st else logging.WARNING
         logger.log(level, "  [NLP] %-25s → %s", component, st)
-
-    # TTS — download Kannada voice model from HF if not cached
-    from app.services import tts_service
-    tts_errors = tts_service.ensure_ready(settings)
-    if tts_errors:
-        for e in tts_errors:
-            logger.warning("  [TTS] %s", e)
-    else:
-        logger.info("  [TTS] Piper voice model ready ✓")
 
     yield
 

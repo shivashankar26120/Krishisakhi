@@ -18,6 +18,9 @@ const chatRouter    = require('./routes/chat');
 const schemesRouter = require('./routes/schemes');
 const marketRouter  = require('./routes/market');
 
+const { authenticate } = require('./middleware/auth');
+const { synthesizeSpeech } = require('./services/aiProxy');
+
 const app = express();
 
 // ── Security ─────────────────────────────────────────────────
@@ -58,6 +61,18 @@ app.use('/api/auth',    authRouter);
 app.use('/api/farmer',  farmerRouter);
 app.use('/api/disease', diseaseRouter);
 app.use('/api/chat',    chatRouter);
+app.post('/api/voice/synthesize', authenticate, async (req, res) => {
+  const text = req.body?.text;
+  if (typeof text !== 'string' || !text.trim() || text.length > 5000) {
+    return res.status(400).json({error:'Invalid speech text'});
+  }
+  try {
+    const audio = await synthesizeSpeech(text);
+    res.set('Cache-Control','no-store').type('audio/wav').send(audio);
+  } catch {
+    res.status(503).json({error:'Piper voice unavailable'});
+  }
+});
 app.use('/api/schemes', schemesRouter);
 app.use('/api/market',  marketRouter);
 

@@ -1,0 +1,325 @@
+{
+  "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {
+    "name": [
+      "Gray leaf spot",
+      "ಬೂದು ಎಲೆ ಚುಕ್ಕೆ"
+    ],
+    "sign": [
+      "Fungal disease. Look for rectangular grey patches between veins in humid weather.",
+      "ಶಿಲೀಂಧ್ರ ರೋಗ. ತೇವದಲ್ಲಿ ನರಗಳ ನಡುವೆ ಆಯತಾಕಾರದ ಬೂದು ಕಲೆಗಳು ಕಾಣಬಹುದು."
+    ],
+    "action": [
+      "Check lower leaves and the ear leaf. Rotate with a non-maize crop and select resistant hybrids.",
+      "ಕೆಳಗಿನ ಎಲೆ ಮತ್ತು ತೆನೆ ಬಳಿಯ ಎಲೆ ನೋಡಿ. ಬೆಳೆ ಪರಿವರ್ತನೆ ಮಾಡಿ, ನಿರೋಧಕ ತಳಿ ಬಳಸಿ."
+    ],
+    "url": "https://cropprotectionnetwork.org/encyclopedia/gray-leaf-spot-of-corn"
+  },
+  "Corn_(maize)___Common_rust_": {
+    "name": [
+      "Common rust",
+      "ತುಕ್ಕು ರೋಗ"
+    ],
+    "sign": [
+      "Rust fungi produce raised brown powdery spots on both leaf surfaces.",
+      "ಶಿಲೀಂಧ್ರದಿಂದ ಎಲೆಯ ಎರಡೂ ಬದಿಯಲ್ಲಿ ಕಂದು ಪುಡಿಯ ಉಬ್ಬುಗಳು ಕಾಣಬಹುದು."
+    ],
+    "action": [
+      "Check several plants for new pustules. Ask for confirmation of rust type and choose a resistant hybrid next season.",
+      "ಹಲವು ಗಿಡಗಳಲ್ಲಿ ಹೊಸ ಉಬ್ಬುಗಳಿವೆಯೇ ನೋಡಿ. ತುಕ್ಕಿನ ವಿಧ ಖಚಿತಪಡಿಸಿ ಮುಂದಿನ ಹಂಗಾಮಿಗೆ ನಿರೋಧಕ ತಳಿ ಆರಿಸಿ."
+    ],
+    "url": "https://cropprotectionnetwork.org/encyclopedia/common-rust-of-corn"
+  },
+  "Corn_(maize)___Northern_Leaf_Blight": {
+    "name": [
+      "Northern leaf blight",
+      "ಉತ್ತರ ಎಲೆ ಅಂಗಮಾರಿ"
+    ],
+    "sign": [
+      "A fungus causes long, tapered grey-green lesions in damp weather.",
+      "ತೇವದ ವಾತಾವರಣದಲ್ಲಿ ಶಿಲೀಂಧ್ರದಿಂದ ಉದ್ದನೆಯ ಬೂದು ಹಸಿರು ಕಲೆಗಳು ಕಾಣಬಹುದು."
+    ],
+    "action": [
+      "Inspect upper leaves before flowering. Manage infected residue, rotate crops and use resistant hybrids.",
+      "ಹೂ ಬಿಡುವ ಮುನ್ನ ಮೇಲಿನ ಎಲೆ ನೋಡಿ. ಸೋಂಕಿತ ಅವಶೇಷ ನಿರ್ವಹಿಸಿ, ಬೆಳೆ ಪರಿವರ್ತನೆ ಹಾಗೂ ನಿರೋಧಕ ತಳಿ ಬಳಸಿ."
+    ],
+    "url": "https://cropprotectionnetwork.org/encyclopedia/northern-corn-leaf-blight-of-corn"
+  },
+  "Grape___Black_rot": {
+    "name": [
+      "Black rot",
+      "ಕಪ್ಪು ಕೊಳೆ"
+    ],
+    "sign": [
+      "A fungus can cause tan spots with tiny black dots and shrivelled berries.",
+      "ಶಿಲೀಂಧ್ರದಿಂದ ಕಂದು ಕಲೆಗಳಲ್ಲಿ ಕಪ್ಪು ಚುಕ್ಕೆಗಳು ಹಾಗೂ ಒಣಗಿದ ಹಣ್ಣು ಕಾಣಬಹುದು."
+    ],
+    "action": [
+      "Remove shrivelled berries from vines and ground. Prune for airflow and inspect clusters after rain.",
+      "ಬಳ್ಳಿ ಮತ್ತು ನೆಲದ ಒಣ ಹಣ್ಣು ತೆಗೆಯಿರಿ. ಗಾಳಿಯಾಡಲು ಸಮರುವಿಕೆ ಮಾಡಿ, ಮಳೆ ನಂತರ ಗೊಂಚಲು ನೋಡಿ."
+    ],
+    "url": "https://extension.psu.edu/grape-disease-black-rot"
+  },
+  "Grape___Esca_(Black_Measles)": {
+    "name": [
+      "Esca / black measles",
+      "ಎಸ್ಕಾ ರೋಗ"
+    ],
+    "sign": [
+      "Wood-infecting fungi can cause stripes between leaf veins and dark berry spots.",
+      "ಕಾಂಡದ ಶಿಲೀಂಧ್ರ ಸೋಂಕಿನಿಂದ ಎಲೆ ನರಗಳ ನಡುವೆ ಪಟ್ಟಿಗಳು ಮತ್ತು ಹಣ್ಣಿನ ಮೇಲೆ ಕಪ್ಪು ಕಲೆ ಕಾಣಬಹುದು."
+    ],
+    "action": [
+      "Mark the vine for a trunk inspection. Avoid wet-weather pruning. A leaf spray cannot cure infected wood.",
+      "ಬಳ್ಳಿ ಗುರುತಿಸಿ ಕಾಂಡದ ತಪಾಸಣೆ ಮಾಡಿಸಿ. ಮಳೆಯಲ್ಲಿ ಸಮರುವಿಕೆ ಬೇಡ. ಎಲೆ ಸಿಂಪಡಣೆಯಿಂದ ಕಾಂಡದ ಸೋಂಕು ಗುಣವಾಗದು."
+    ],
+    "url": "https://ipm.ucanr.edu/home-and-landscape/measles/"
+  },
+  "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {
+    "name": [
+      "Isariopsis leaf blight",
+      "ಇಸಾರಿಯಾಪ್ಸಿಸ್ ಎಲೆ ಅಂಗಮಾರಿ"
+    ],
+    "sign": [
+      "Fungal spots may merge into brown, dry areas on older leaves.",
+      "ಶಿಲೀಂಧ್ರದ ಕಲೆಗಳು ಸೇರಿ ಹಳೆಯ ಎಲೆಯಲ್ಲಿ ಕಂದು ಒಣ ಭಾಗಗಳಾಗಬಹುದು."
+    ],
+    "action": [
+      "Check mature leaves, collect fallen leaves and thin dense foliage so it dries faster.",
+      "ಹಳೆಯ ಎಲೆ ಪರಿಶೀಲಿಸಿ, ಬಿದ್ದ ಎಲೆ ಸಂಗ್ರಹಿಸಿ, ಗಾಳಿ ಬೆಳಕು ಬರಲು ದಟ್ಟ ಎಲೆ ಕಡಿಮೆ ಮಾಡಿ."
+    ],
+    "url": "https://www.canr.msu.edu/grapes/uploads/files/GrapeGuide-PDF-final2020.pdf#page=85"
+  },
+  "Potato___Early_blight": {
+    "name": [
+      "Early blight",
+      "ಆರಂಭಿಕ ಅಂಗಮಾರಿ"
+    ],
+    "sign": [
+      "Alternaria fungi may produce brown target-like rings on older leaves.",
+      "ಆಲ್ಟರ್ನೇರಿಯಾ ಶಿಲೀಂಧ್ರದಿಂದ ಹಳೆಯ ಎಲೆಗಳಲ್ಲಿ ಕಂದು ಉಂಗುರದ ಕಲೆ ಕಾಣಬಹುದು."
+    ],
+    "action": [
+      "Inspect lower leaves. Remove badly affected leaves when dry. Reduce soil splash with mulch and rotate away from tomato and potato.",
+      "ಕೆಳಗಿನ ಎಲೆ ನೋಡಿ. ಒಣ ಸಮಯದಲ್ಲಿ ಹೆಚ್ಚು ಬಾಧಿತ ಎಲೆ ತೆಗೆದು ಮಣ್ಣಿಗೆ ಹೊದಿಕೆ ಹಾಕಿ. ಮುಂದಿನ ಬೆಳೆ ಟೊಮೇಟೊ ಅಥವಾ ಆಲೂಗಡ್ಡೆ ಆಗದಿರಲಿ."
+    ],
+    "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/yard-and-garden-problems/tomato-leaf-spot-diseases",
+    "medicine": "Carbendazim 12% + Mancozeb 63% WP",
+    "label": "https://ppqs.gov.in/sites/default/files/carbendazim_12_mancozeb_63_wp93fupl_limited_1.pdf#page=12"
+  },
+  "Tomato___Early_blight": {
+    "name": [
+      "Early blight",
+      "ಆರಂಭಿಕ ಅಂಗಮಾರಿ"
+    ],
+    "sign": [
+      "Alternaria fungi may produce brown target-like rings on older leaves.",
+      "ಆಲ್ಟರ್ನೇರಿಯಾ ಶಿಲೀಂಧ್ರದಿಂದ ಹಳೆಯ ಎಲೆಗಳಲ್ಲಿ ಕಂದು ಉಂಗುರದ ಕಲೆ ಕಾಣಬಹುದು."
+    ],
+    "action": [
+      "Inspect lower leaves. Remove badly affected leaves when dry. Reduce soil splash with mulch and rotate away from tomato and potato.",
+      "ಕೆಳಗಿನ ಎಲೆ ನೋಡಿ. ಒಣ ಸಮಯದಲ್ಲಿ ಹೆಚ್ಚು ಬಾಧಿತ ಎಲೆ ತೆಗೆದು ಮಣ್ಣಿಗೆ ಹೊದಿಕೆ ಹಾಕಿ. ಮುಂದಿನ ಬೆಳೆ ಟೊಮೇಟೊ ಅಥವಾ ಆಲೂಗಡ್ಡೆ ಆಗದಿರಲಿ."
+    ],
+    "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/yard-and-garden-problems/tomato-leaf-spot-diseases",
+    "medicine": "Azoxystrobin 11.5% + Mancozeb 30% WP",
+    "label": "https://ppqs.gov.in/sites/default/files/azoxystrobin_11.5_mancozeb_30_wp93fcrystal_crop_protection_ltd_1-merged.pdf#page=12"
+  },
+  "Potato___Late_blight": {
+    "name": [
+      "Late blight",
+      "ತಡ ಅಂಗಮಾರಿ"
+    ],
+    "sign": [
+      "A water mould can cause rapidly expanding water-soaked patches, sometimes with white growth underneath.",
+      "ನೀರಚ್ಚು ಜೀವಿಯಿಂದ ಒದ್ದೆಯಾದಂತೆ ಕಾಣುವ ಕಲೆ ಬೇಗ ಹರಡಬಹುದು. ಎಲೆ ಕೆಳಗೆ ಬಿಳಿ ಬೆಳವಣಿಗೆ ಇರಬಹುದು."
+    ],
+    "action": [
+      "Seek same-day confirmation. Avoid moving wet foliage, inspect nearby crops and use clean planting material.",
+      "ಇಂದೇ ತಜ್ಞರ ದೃಢೀಕರಣ ಪಡೆಯಿರಿ. ಒದ್ದೆ ಎಲೆ ಸಾಗಿಸಬೇಡಿ. ಪಕ್ಕದ ಬೆಳೆ ನೋಡಿ, ಆರೋಗ್ಯಕರ ನಾಟಿ ವಸ್ತು ಬಳಸಿ."
+    ],
+    "url": "https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-management/late-blight",
+    "medicine": "Metalaxyl-M 4% + Mancozeb 64% WP",
+    "label": "https://ppqs.gov.in/sites/default/files/metalaxyl-m_4_mancozeb_64_wp93fsyngenta_india_limited_1.pdf#page=16"
+  },
+  "Tomato___Late_blight": {
+    "name": [
+      "Late blight",
+      "ತಡ ಅಂಗಮಾರಿ"
+    ],
+    "sign": [
+      "A water mould can cause rapidly expanding water-soaked patches, sometimes with white growth underneath.",
+      "ನೀರಚ್ಚು ಜೀವಿಯಿಂದ ಒದ್ದೆಯಾದಂತೆ ಕಾಣುವ ಕಲೆ ಬೇಗ ಹರಡಬಹುದು. ಎಲೆ ಕೆಳಗೆ ಬಿಳಿ ಬೆಳವಣಿಗೆ ಇರಬಹುದು."
+    ],
+    "action": [
+      "Seek same-day confirmation. Avoid moving wet foliage, inspect nearby crops and use clean planting material.",
+      "ಇಂದೇ ತಜ್ಞರ ದೃಢೀಕರಣ ಪಡೆಯಿರಿ. ಒದ್ದೆ ಎಲೆ ಸಾಗಿಸಬೇಡಿ. ಪಕ್ಕದ ಬೆಳೆ ನೋಡಿ, ಆರೋಗ್ಯಕರ ನಾಟಿ ವಸ್ತು ಬಳಸಿ."
+    ],
+    "url": "https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-management/late-blight",
+    "medicine": "Azoxystrobin 11.5% + Mancozeb 30% WP",
+    "label": "https://ppqs.gov.in/sites/default/files/azoxystrobin_11.5_mancozeb_30_wp93fcrystal_crop_protection_ltd_1-merged.pdf#page=12"
+  },
+  "Tomato___Bacterial_spot": {
+    "name": [
+      "Bacterial spot",
+      "ಬ್ಯಾಕ್ಟೀರಿಯಾ ಚುಕ್ಕೆ"
+    ],
+    "sign": [
+      "Bacteria spread through splashing water. Look for small dark spots and fruit scabs.",
+      "ನೀರಿನ ಹನಿಗಳಿಂದ ಬ್ಯಾಕ್ಟೀರಿಯಾ ಹರಡಬಹುದು. ಸಣ್ಣ ಕಪ್ಪು ಕಲೆ ಹಾಗೂ ಹಣ್ಣಿನ ಮೇಲಿನ ಒರಟು ಕಲೆ ನೋಡಿ."
+    ],
+    "action": [
+      "Avoid handling wet plants. Clean tools between plots, water at the base and use clean seedlings.",
+      "ಒದ್ದೆ ಗಿಡ ಮುಟ್ಟಬೇಡಿ. ಉಪಕರಣ ಸ್ವಚ್ಛಗೊಳಿಸಿ, ಬುಡಕ್ಕೆ ನೀರು ಕೊಡಿ, ಆರೋಗ್ಯಕರ ಸಸಿ ಬಳಸಿ."
+    ],
+    "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/yard-and-garden-problems/tomato-leaf-spot-diseases"
+  },
+  "Tomato___Leaf_Mold": {
+    "name": [
+      "Leaf mold",
+      "ಎಲೆ ಬೂಷ್ಟು"
+    ],
+    "sign": [
+      "High humidity favours this fungus. Look for yellow patches above and olive growth below.",
+      "ಹೆಚ್ಚಿನ ತೇವದಲ್ಲಿ ಶಿಲೀಂಧ್ರ ಬೆಳೆಯುತ್ತದೆ. ಎಲೆ ಮೇಲೆ ಹಳದಿ ಕಲೆ, ಕೆಳಗೆ ಹಸಿರು ಕಂದು ಬೂಷ್ಟು ನೋಡಿ."
+    ],
+    "action": [
+      "Ventilate protected beds, increase spacing and use drip irrigation to keep leaves dry.",
+      "ಹಸಿರುಮನೆಯಲ್ಲಿ ಗಾಳಿಯಾಟ ಹೆಚ್ಚಿಸಿ. ಅಂತರ ಕಾಪಾಡಿ, ಎಲೆ ಒದ್ದೆಯಾಗದಂತೆ ಹನಿ ನೀರಾವರಿ ಬಳಸಿ."
+    ],
+    "url": "https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-management/tomato-leaf-mold"
+  },
+  "Tomato___Septoria_leaf_spot": {
+    "name": [
+      "Septoria leaf spot",
+      "ಸೆಪ್ಟೋರಿಯಾ ಎಲೆ ಚುಕ್ಕೆ"
+    ],
+    "sign": [
+      "A fungus causes many small round spots with grey centres and dark borders.",
+      "ಶಿಲೀಂಧ್ರದಿಂದ ಬೂದು ಮಧ್ಯ ಮತ್ತು ಕಪ್ಪು ಅಂಚಿರುವ ಸಣ್ಣ ದುಂಡು ಕಲೆಗಳು ಕಾಣಬಹುದು."
+    ],
+    "action": [
+      "Inspect lower leaves, remove infected debris, mulch and stake plants to limit splashing.",
+      "ಕೆಳಗಿನ ಎಲೆ ಪರಿಶೀಲಿಸಿ. ರೋಗದ ಅವಶೇಷ ತೆಗೆದು, ಮಣ್ಣಿಗೆ ಹೊದಿಕೆ ಹಾಕಿ, ಗಿಡಕ್ಕೆ ಆಸರೆ ಕೊಡಿ."
+    ],
+    "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/yard-and-garden-problems/tomato-leaf-spot-diseases"
+  },
+  "Tomato___Spider_mites Two-spotted_spider_mite": {
+    "name": [
+      "Two-spotted spider mite",
+      "ಎರಡು ಚುಕ್ಕೆ ನುಸಿ"
+    ],
+    "sign": [
+      "These mites cause pale speckles and fine webbing, often in hot, dry conditions.",
+      "ಬಿಸಿ ಒಣ ಹವೆಯಲ್ಲಿ ನುಸಿಯಿಂದ ಬಿಳಿ ಚುಕ್ಕೆ ಹಾಗೂ ತೆಳು ಜಾಲ ಕಾಣಬಹುದು."
+    ],
+    "action": [
+      "Check undersides with a lens. Reduce dust and water stress. Protect predatory mites by avoiding broad-spectrum sprays.",
+      "ಭೂತಗನ್ನಡಿಯಿಂದ ಎಲೆ ಕೆಳಗೆ ನೋಡಿ. ಧೂಳು ಮತ್ತು ನೀರಿನ ಕೊರತೆ ಕಡಿಮೆ ಮಾಡಿ. ಪರಭಕ್ಷಕ ನುಸಿ ಉಳಿಸಲು ವ್ಯಾಪಕ ಕೀಟನಾಶಕ ತಪ್ಪಿಸಿ."
+    ],
+    "url": "https://ipm.ucanr.edu/legacy_assets/PDF/QT/qtspidermites.pdf"
+  },
+  "Tomato___Target_Spot": {
+    "name": [
+      "Target spot",
+      "ಗುರಿ ಚುಕ್ಕೆ"
+    ],
+    "sign": [
+      "Corynespora fungi may produce brown spots with rings. Similar symptoms occur in early blight.",
+      "ಕೊರಿನೆಸ್ಪೋರಾ ಶಿಲೀಂಧ್ರದಿಂದ ಕಂದು ವೃತ್ತಾಕಾರದ ಚುಕ್ಕೆ ಬರಬಹುದು. ಆರಂಭಿಕ ಅಂಗಮಾರಿಯೂ ಹೋಲುತ್ತದೆ."
+    ],
+    "action": [
+      "Have a sample checked before treatment. Increase airflow, remove infected debris and avoid overhead watering.",
+      "ಚಿಕಿತ್ಸೆ ಮುನ್ನ ಮಾದರಿ ಪರೀಕ್ಷಿಸಿ. ಗಾಳಿ ಹೆಚ್ಚಿಸಿ, ಸೋಂಕಿತ ಅವಶೇಷ ತೆಗೆಯಿರಿ ಮತ್ತು ಎಲೆ ಮೇಲೆ ನೀರು ಹಾಕಬೇಡಿ."
+    ],
+    "url": "https://www.uog.edu/_resources/files/extension/publications/Corynespora_10_19_2022.pdf"
+  },
+  "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+    "name": [
+      "Yellow leaf curl virus",
+      "ಹಳದಿ ಎಲೆ ಮುರುಟು ವೈರಸ್"
+    ],
+    "sign": [
+      "Whiteflies spread this virus. Look for curled yellow young leaves and stunted plants.",
+      "ಬಿಳಿನೊಣ ಹರಡುವ ವೈರಸ್. ಹೊಸ ಎಲೆ ಹಳದಿಯಾಗಿ ಮುರುಟುವುದು ಮತ್ತು ಕುಂಠಿತ ಬೆಳವಣಿಗೆ ನೋಡಿ."
+    ],
+    "action": [
+      "Check for whiteflies, isolate suspect seedlings and use resistant varieties. No spray cures the virus.",
+      "ಬಿಳಿನೊಣ ಪರಿಶೀಲಿಸಿ. ಶಂಕಿತ ಸಸಿ ಪ್ರತ್ಯೇಕಿಸಿ, ನಿರೋಧಕ ತಳಿ ಬಳಸಿ. ವೈರಸ್ ಗುಣಪಡಿಸುವ ಸಿಂಪಡಣೆ ಇಲ್ಲ."
+    ],
+    "url": "https://ipm.ucanr.edu/agriculture/tomato/tomato-yellow-leaf-curl/"
+  },
+  "Tomato___Tomato_mosaic_virus": {
+    "name": [
+      "Tomato mosaic virus",
+      "ಟೊಮೇಟೊ ಮೊಸಾಯಿಕ್ ವೈರಸ್"
+    ],
+    "sign": [
+      "A contact-spread virus can cause mottled light and dark green leaves.",
+      "ಸ್ಪರ್ಶದಿಂದ ಹರಡುವ ವೈರಸ್ ಎಲೆಗಳ ಮೇಲೆ ತಿಳಿ ಮತ್ತು ಗಾಢ ಹಸಿರು ಮಚ್ಚೆ ಉಂಟುಮಾಡಬಹುದು."
+    ],
+    "action": [
+      "Handle suspect plants last, wash hands and disinfect tools. Use tested seed. Sprays cannot cure infected plants.",
+      "ಶಂಕಿತ ಗಿಡ ಕೊನೆಯಲ್ಲಿ ಮುಟ್ಟಿ, ಕೈ ತೊಳೆದು ಉಪಕರಣ ಸೋಂಕುರಹಿತಗೊಳಿಸಿ. ಪರೀಕ್ಷಿತ ಬೀಜ ಬಳಸಿ. ಸಿಂಪಡಣೆಯಿಂದ ಗುಣವಾಗದು."
+    ],
+    "url": "https://ipm.ucanr.edu/agriculture/tomato/tobacco-mosaic/"
+  },
+  "Corn_(maize)___healthy": {
+    "name": [
+      "Healthy appearance",
+      "ಆರೋಗ್ಯಕರವಾಗಿ ಕಾಣುತ್ತದೆ"
+    ],
+    "sign": [
+      "No supported condition was identified in this photo. Other problems may be missed.",
+      "ಈ ಚಿತ್ರದಲ್ಲಿ ಮಾದರಿಗೆ ತಿಳಿದ ರೋಗ ಕಂಡಿಲ್ಲ. ಇತರ ಸಮಸ್ಯೆಗಳು ಇರಬಹುದು."
+    ],
+    "action": [
+      "No spray is indicated by this result. Inspect both leaf surfaces regularly and check new symptoms.",
+      "ಈ ಫಲಿತಾಂಶದ ಆಧಾರದಲ್ಲಿ ಸಿಂಪಡಣೆ ಬೇಡ. ಎಲೆಯ ಎರಡೂ ಬದಿ ಹಾಗೂ ಹೊಸ ಲಕ್ಷಣಗಳನ್ನು ನಿಯಮಿತವಾಗಿ ಪರಿಶೀಲಿಸಿ."
+    ],
+    "url": null
+  },
+  "Grape___healthy": {
+    "name": [
+      "Healthy appearance",
+      "ಆರೋಗ್ಯಕರವಾಗಿ ಕಾಣುತ್ತದೆ"
+    ],
+    "sign": [
+      "No supported condition was identified in this photo. Other problems may be missed.",
+      "ಈ ಚಿತ್ರದಲ್ಲಿ ಮಾದರಿಗೆ ತಿಳಿದ ರೋಗ ಕಂಡಿಲ್ಲ. ಇತರ ಸಮಸ್ಯೆಗಳು ಇರಬಹುದು."
+    ],
+    "action": [
+      "No spray is indicated by this result. Inspect both leaf surfaces regularly and check new symptoms.",
+      "ಈ ಫಲಿತಾಂಶದ ಆಧಾರದಲ್ಲಿ ಸಿಂಪಡಣೆ ಬೇಡ. ಎಲೆಯ ಎರಡೂ ಬದಿ ಹಾಗೂ ಹೊಸ ಲಕ್ಷಣಗಳನ್ನು ನಿಯಮಿತವಾಗಿ ಪರಿಶೀಲಿಸಿ."
+    ],
+    "url": null
+  },
+  "Potato___healthy": {
+    "name": [
+      "Healthy appearance",
+      "ಆರೋಗ್ಯಕರವಾಗಿ ಕಾಣುತ್ತದೆ"
+    ],
+    "sign": [
+      "No supported condition was identified in this photo. Other problems may be missed.",
+      "ಈ ಚಿತ್ರದಲ್ಲಿ ಮಾದರಿಗೆ ತಿಳಿದ ರೋಗ ಕಂಡಿಲ್ಲ. ಇತರ ಸಮಸ್ಯೆಗಳು ಇರಬಹುದು."
+    ],
+    "action": [
+      "No spray is indicated by this result. Inspect both leaf surfaces regularly and check new symptoms.",
+      "ಈ ಫಲಿತಾಂಶದ ಆಧಾರದಲ್ಲಿ ಸಿಂಪಡಣೆ ಬೇಡ. ಎಲೆಯ ಎರಡೂ ಬದಿ ಹಾಗೂ ಹೊಸ ಲಕ್ಷಣಗಳನ್ನು ನಿಯಮಿತವಾಗಿ ಪರಿಶೀಲಿಸಿ."
+    ],
+    "url": null
+  },
+  "Tomato___healthy": {
+    "name": [
+      "Healthy appearance",
+      "ಆರೋಗ್ಯಕರವಾಗಿ ಕಾಣುತ್ತದೆ"
+    ],
+    "sign": [
+      "No supported condition was identified in this photo. Other problems may be missed.",
+      "ಈ ಚಿತ್ರದಲ್ಲಿ ಮಾದರಿಗೆ ತಿಳಿದ ರೋಗ ಕಂಡಿಲ್ಲ. ಇತರ ಸಮಸ್ಯೆಗಳು ಇರಬಹುದು."
+    ],
+    "action": [
+      "No spray is indicated by this result. Inspect both leaf surfaces regularly and check new symptoms.",
+      "ಈ ಫಲಿತಾಂಶದ ಆಧಾರದಲ್ಲಿ ಸಿಂಪಡಣೆ ಬೇಡ. ಎಲೆಯ ಎರಡೂ ಬದಿ ಹಾಗೂ ಹೊಸ ಲಕ್ಷಣಗಳನ್ನು ನಿಯಮಿತವಾಗಿ ಪರಿಶೀಲಿಸಿ."
+    ],
+    "url": null
+  }
+}

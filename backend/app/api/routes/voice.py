@@ -1,6 +1,6 @@
 """
-POST /api/voice/transcribe  — Whisper STT (audio → Kannada text)
-POST /api/voice/synthesize  — Piper TTS  (Kannada text → WAV audio)
+POST /api/voice/transcribe  — Whisper STT (audio → Kannada or English text)
+POST /api/voice/synthesize  — Piper TTS  (Kannada or English text → WAV audio)
 GET  /api/voice/status      — Reports STT and TTS readiness
 """
 from __future__ import annotations
@@ -33,7 +33,7 @@ _ACCEPTED_AUDIO_TYPES = {
     summary="Transcribe Kannada audio to text (Whisper STT)",
     description=(
         "Upload a WAV/MP3/OGG audio file containing Kannada speech. "
-        "Returns the transcribed Kannada text. "
+        "Returns the transcribed Kannada or English text. "
         "Powered by Whisper Small."
     ),
 )
@@ -68,11 +68,11 @@ async def transcribe_audio(
 
 @router.post(
     "/synthesize",
-    summary="Synthesize Kannada speech from text (Piper TTS)",
+    summary="Synthesize Kannada or English speech from text (Piper TTS)",
     description=(
-        "Convert Kannada text to audio. "
+        "Convert Kannada or English text to audio. "
         "Returns raw WAV audio (audio/wav). "
-        "Requires Piper binary and voice model to be present on the server."
+        "Requires Piper and a matching voice model to be present on the server."
     ),
     responses={
         200: {
@@ -84,7 +84,7 @@ async def transcribe_audio(
         },
     },
 )
-async def synthesize_speech(
+def synthesize_speech(
     request: SynthesizeRequest,
     settings: Settings = Depends(get_settings),
 ) -> Response:

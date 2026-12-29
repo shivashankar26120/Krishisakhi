@@ -40,6 +40,9 @@ router.post('/predict', upload.single('file'), async (req, res, next) => {
   }
 
   try {
+    const session = req.body.session_id && await db('chat_sessions')
+      .where({id:req.body.session_id, farmer_id:req.farmer.sub}).first();
+    if (req.body.session_id && !session) return res.status(404).json({error:'Session not found'});
     const withGradcam = req.body.with_gradcam === 'true';
     const cropName = req.body.crop_name || null;
     const notes = req.body.notes || null;
@@ -49,19 +52,40 @@ router.post('/predict', upload.single('file'), async (req, res, next) => {
 
     // Persist to disease history
     // Note: FastAPI returns `predicted_class` and `status` ('confident'|'uncertain')
-    const [saved] = await db('disease_analyses')
-      .insert({
-        farmer_id: req.farmer.sub,
-        predicted_disease: result.predicted_class,          // AI returns predicted_class
-        confidence: result.confidence,
-        low_confidence: result.status === 'uncertain',      // AI returns status, not low_confidence
-        top5_predictions: JSON.stringify(result.top5 || []),
-        gradcam_url: null,  // image storage to be added in later stage
-        crop_name: cropName,
-        notes,
-      })
-      .returning('id');
+    const saved = await db.transaction(async trx => {
+      const [record] = await trx('disease_analyses')
+        .insert({
+          farmer_id: req.farmer.sub,
+          predicted_disease: result.predicted_class,          // AI returns predicted_class
+          confidence: result.confidence,
+          low_confidence: result.status === 'uncertain',      // AI returns status, not low_confidence
+          top5_predictions: JSON.stringify(result.top5 || []),
+          gradcam_url: null,  // image storage to be added in later stage
+          crop_name: cropName,
+          notes,
+        })
+        .returning('id');
 
+      if (session) {
+        const {predicted_class, confidence, status} = result;
+        const kn = req.body.language === 'kn';
+        const title = kn ? 'ಎಲೆಯ ಚಿತ್ರ' : 'Leaf photo';
+        const name = predicted_class.replaceAll('_',' ').replace(/ +/g,' ').trim();
+        const summary = status === 'confident'
+          ? (kn ? 'ಸಂಭವನೀಯ ಫಲಿತಾಂಶ • ' : 'Possible match • ') + name
+          : (kn ? 'ಸ್ಪಷ್ಟವಾದ ಚಿತ್ರ ಕಳುಹಿಸಿ' : 'Uncertain • please send a clearer leaf photo');
+        const now = Date.now();
+        await trx('chat_messages').insert([
+          {session_id:session.id,role:'user',content:title,created_at:new Date(now-1)},
+          {session_id:session.id,role:'assistant',content:summary,created_at:new Date(now),
+            retrieval_meta:{leaf:{predicted_class, confidence, status, language:kn?'kn':'en'}}},
+        ]);
+        await trx('chat_sessions').where({id:session.id}).update({
+          ...(session.title==='New conversation' && {title:summary}), updated_at:trx.fn.now(),
+        });
+      }
+      return record;
+    });
     res.json({
       analysis_id: saved.id,
       ...result,

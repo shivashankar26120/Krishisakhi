@@ -1,3 +1,5 @@
+import LeafGuide from '../components/LeafGuide';
+import { leafName } from '../components/leafName';
 import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +13,8 @@ function confidenceColor(c) {
 }
 
 export function DiseasePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const kn = i18n.language.startsWith('kn');
   const fileRef = useRef(null);
   const cameraRef = useRef(null);
 
@@ -178,7 +181,7 @@ export function DiseasePage() {
               <div className="ks-result-header">
                 <p style={{ margin: '0 0 4px', fontSize: 12, opacity: 0.8 }}>{t('disease.predicted')}</p>
                 <h2 style={{ margin: '0 0 12px', fontSize: 22, fontWeight: 700 }}>
-                  {result.predicted_disease || result.predicted_class}
+                  {leafName(result.predicted_disease || result.predicted_class,kn)}
                 </h2>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
                   <span>{t('disease.confidence')}</span>
@@ -206,7 +209,7 @@ export function DiseasePage() {
                   <p className="ks-section-label">{t('disease.top5')}</p>
                   {result.top5.map((item, i) => (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--ks-border)', fontSize: 14 }}>
-                      <span style={{ color: 'var(--ks-text-2)' }}>{item.class || item.class_}</span>
+                      <span style={{ color: 'var(--ks-text-2)' }}>{leafName(item.class || item.class_,kn)}</span>
                       <span style={{ fontWeight: 600, color: confidenceColor(item.confidence) }}>
                         {Math.round(item.confidence * 100)}%
                       </span>
@@ -237,11 +240,7 @@ export function DiseasePage() {
               </div>
             )}
 
-            {(result.gradcam_overlay_b64 || result.gradcam_image) && (
-              <p style={{ fontSize: 12, color: 'var(--ks-text-3)', textAlign: 'center', marginBottom: 16 }}>
-                📍 {t('disease.gradcamHint')}
-              </p>
-            )}
+            <LeafGuide result={result} />
 
             <div className="d-flex gap-2">
               <button className="btn btn-outline-primary flex-1" style={{ flex: 1 }} onClick={reset}>
@@ -273,7 +272,7 @@ export function DiseaseHistoryPage() {
       const { data } = await diseaseApi.getHistory(p);
       setHistory(data.analyses);
       setPagination(data.pagination);
-    } catch (err) {
+    } catch {
       setError(t('common.serverError'));
     } finally {
       setLoading(false);

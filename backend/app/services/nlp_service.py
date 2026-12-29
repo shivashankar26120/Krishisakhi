@@ -272,14 +272,17 @@ def _load_llm(settings) -> str | None:
     if not hf_token:
         return "HF_TOKEN environment variable is missing or empty."
 
-    # Use the project's existing Qwen 3B target.
-    model_name = "Qwen/Qwen2.5-3B-Instruct"
+    # Keep hosted generation opt-in when the original 3B endpoint is unavailable.
+    model_name = os.getenv("RAG_HF_MODEL", "Qwen/Qwen2.5-3B-Instruct").strip()
+    if not model_name:
+        return "Hosted generation disabled"
 
     import inspect
     init_params = list(inspect.signature(InferenceClient.__init__).parameters.keys())
     kwargs = {
         "model": model_name,
         "token": hf_token,
+        "timeout": 15,
     }
     if "provider" in init_params:
         kwargs["provider"] = "auto"
@@ -303,7 +306,7 @@ def _load_llm(settings) -> str | None:
 
     except Exception as exc:
         _llm_client = None
-        err_msg = str(exc)
+        err_msg = type(exc).__name__
         if hf_token and hf_token in err_msg:
             err_msg = err_msg.replace(hf_token, "[REDACTED_TOKEN]")
 
@@ -470,20 +473,15 @@ def initialize(settings) -> dict[str, str]:
         # ------------------------------------------------------------
         # LLM
         # ------------------------------------------------------------
-        statuses["translation"] = "lazy (loads on first translation request)"
+        err = _load_llm(settings)
+        statuses["llm"] = "ERROR: cloud generation unavailable" if err else "ok"
 
 
         # ------------------------------------------------------------
         # Translation
         # ------------------------------------------------------------
 
-        _load_translation(settings)
-
-        statuses["translation"] = (
-            "ok"
-            if _translation_ready
-            else "disabled/unavailable"
-        )
+        statuses["translation"] = "lazy (first Kannada question)" if settings.nlp_translation_enabled else "disabled"
 
         # ------------------------------------------------------------
         # Final state
@@ -800,19 +798,23 @@ def _generate_answer(
     ):
         return _REFUSAL_MESSAGE, True
 
-    if _llm_client is None:
-        logger.warning(
-            "[LLM] LLM client not loaded. Falling back to top retrieved KB record answer."
-        )
-        if records:
-            top = records[0]
-            logger.info(
-                "[LLM-FALLBACK] Returning KB record %s (score=%.4f) as answer.",
-                top["record_id"],
-                top["score"],
-            )
-            return top["answer"], False
+    # When synthesis is unavailable, do not pass off a weak nearest
+    # neighbour as the answer to a different question.
+    def fallback():
+        # Stored vectors contain question AND answer, so an exact question
+        # may still have a modest vector score.
+        def normalize(text):
+            return " ".join(text.casefold().strip(" ?.!").split())
+
+        for record in records:
+            if normalize(record["question"]) == normalize(question):
+                return record["answer"], False
+        if records and records[0]["score"] >= max(settings.nlp_retrieval_min_score, 0.80):
+            return records[0]["answer"], False
         return _REFUSAL_MESSAGE, True
+
+    if _llm_client is None:
+        return fallback()
 
     # ------------------------------------------------------------
     # Build context
@@ -868,7 +870,7 @@ def _generate_answer(
                 "[LLM] Hugging Face returned no choices."
             )
 
-            return _REFUSAL_MESSAGE, True
+            return fallback()
 
         message = completion.choices[0].message
 
@@ -879,30 +881,13 @@ def _generate_answer(
                 "[LLM] Hugging Face returned empty content."
             )
 
-            return _REFUSAL_MESSAGE, True
+            return fallback()
 
         return text.strip(), False
 
-    except Exception as exc:
-
-        logger.warning(
-            "[LLM] Hugging Face inference failed (%s). "
-            "Falling back to top retrieved KB record answer.",
-            exc,
-        )
-
-        # Fallback: return the highest-scored retrieved record's answer.
-        # Real verified agricultural KB data — not a hallucination.
-        if records:
-            top = records[0]
-            logger.info(
-                "[LLM-FALLBACK] Returning KB record %s (score=%.4f) as answer.",
-                top["record_id"], top["score"],
-            )
-            return top["answer"], False
-
-        # No records at all — refuse gracefully
-        return _REFUSAL_MESSAGE, True
+    except Exception:
+        logger.warning("[LLM] Generation unavailable. Checking retrieval confidence.")
+        return fallback()
 
 
 # ============================================================================
@@ -939,6 +924,8 @@ def run_pipeline(
     )
 
     working_question = question
+    if translate_from_kannada and settings.nlp_translation_enabled and not _translation_ready:
+        _load_translation(settings)
 
     # ------------------------------------------------------------
     # Kannada → English

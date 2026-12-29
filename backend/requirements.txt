@@ -48,4 +48,4 @@ IndicTransToolkit==1.1.1
 # ── Voice TTS (Piper) ─────────────────────────────────────────────────────
 # piper-tts installs the piper binary into the Python env's PATH.
 # Voice model is auto-downloaded from HF at first use via huggingface_hub.
-piper-tts>=1.2.0
+piper-tts>=1.3.0

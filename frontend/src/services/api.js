@@ -56,8 +56,22 @@ export const chatApi = {
     api.get('/api/chat/sessions', { params: { page, limit: 20 } }),
   getMessages: (sessionId) =>
     api.get(`/api/chat/sessions/${sessionId}/messages`),
-  sendQuery: (sessionId, question, language = 'kn') =>
-    api.post(`/api/chat/sessions/${sessionId}/query`, { question, language }),
+  async sendQuery(sessionId, question, onText) {
+    const response = await api.post(`/api/chat/sessions/${sessionId}/query`, { question, stream: true }, {
+      responseType: 'text', timeout: 155000,
+      onDownloadProgress: ({ event }) => {
+        const raw = event?.target?.responseText || '';
+        const chunks = raw.split('\n').slice(0, -1);
+        if (chunks.length) onText(chunks.reduce((text, line) => {
+          const part = JSON.parse(line);
+          return part.reset ? '' : text + (part.text || '');
+        }, ''));
+      },
+    });
+    const data = JSON.parse(response.data.trim().split('\n').at(-1));
+    if (data.error) throw new Error(data.error);
+    return { data };
+  },
   sendVoiceQuery: (sessionId, audioBlob, language = 'kn') => {
     const fd = new FormData();
     fd.append('audio', audioBlob, 'recording.webm');
@@ -83,9 +97,7 @@ export const marketApi = {
 
 // ── Voice synthesize proxy (via Node → Python) ────────────────
 export const voiceApi = {
-  synthesize: (text) =>
-    api.post('/api/voice/synthesize', { text }, { responseType: 'arraybuffer' }),
-  getStatus: () => api.get('/api/voice/status'),
+  synthesize: (text, signal) =>
+    api.post('/api/voice/synthesize', { text }, { responseType: 'blob', signal }),
 };
-
 export default api;
